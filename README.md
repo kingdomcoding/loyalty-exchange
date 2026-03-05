@@ -105,20 +105,20 @@ docker compose exec app /app/bin/loyalty_exchange eval "LoyaltyExchange.Release.
 
 ```bash
 # 1. List programs
-curl http://localhost:4000/api/programs
+curl http://localhost:4300/api/programs
 
 # 2. Create a member
-curl -X POST http://localhost:4000/api/members \
+curl -X POST http://localhost:4300/api/members \
   -H "Content-Type: application/vnd.api+json" \
   -d '{"data":{"type":"member","attributes":{"external_id":"USR-100","email":"demo@test.com","name":"Demo User"}}}'
 
 # 3. Deposit points
-curl -X POST http://localhost:4000/api/members/{member_id}/deposit \
+curl -X POST http://localhost:4300/api/members/{member_id}/deposit \
   -H "Content-Type: application/json" \
   -d '{"program_id":"{sky_program_id}","amount":5000}'
 
 # 4. Request an exchange (100 SKY -> SHOP at rate 2.5 = 250 SHOP)
-curl -X POST http://localhost:4000/api/exchanges \
+curl -X POST http://localhost:4300/api/exchanges \
   -H "Content-Type: application/json" \
   -d '{
     "member_id": "{member_id}",
@@ -129,11 +129,11 @@ curl -X POST http://localhost:4000/api/exchanges \
   }'
 
 # 5. Poll for completion (Broadway processes asynchronously)
-curl http://localhost:4000/api/exchanges/{transaction_id}
+curl http://localhost:4300/api/exchanges/{transaction_id}
 # Returns: {"data":{"status":"completed","from_amount":100,"to_amount":250,...}}
 
 # 6. Verify balances updated
-curl http://localhost:4000/api/members/{member_id}/balances
+curl http://localhost:4300/api/members/{member_id}/balances
 ```
 
 ## Key Design Decisions

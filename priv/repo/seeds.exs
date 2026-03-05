@@ -33,6 +33,6 @@ Seeded:
   2 members (Alice, Bob) with initial balances
 
 Try:
-  curl localhost:4000/api/programs
-  curl localhost:4000/api/members
+  curl localhost:4300/api/programs
+  curl localhost:4300/api/members
 """)
