@@ -19,6 +19,8 @@ defmodule LoyaltyExchangeWeb.Router do
     pipe_through :api
 
     get "/health", LoyaltyExchangeWeb.HealthController, :index
+    post "/members", LoyaltyExchangeWeb.MemberController, :create
+    get "/members/:member_id/balances", LoyaltyExchangeWeb.MemberController, :balances
     post "/members/:member_id/deposit", LoyaltyExchangeWeb.DepositController, :create
     post "/exchanges", LoyaltyExchangeWeb.ExchangeController, :create
     get "/exchanges/:id", LoyaltyExchangeWeb.ExchangeController, :show
