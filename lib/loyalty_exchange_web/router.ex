@@ -1,13 +1,24 @@
 defmodule LoyaltyExchangeWeb.Router do
   use LoyaltyExchangeWeb, :router
 
+  pipeline :browser do
+    plug :accepts, ["html"]
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
+  end
+
+  scope "/" do
+    pipe_through :browser
+
+    get "/", LoyaltyExchangeWeb.PageController, :index
   end
 
   scope "/api" do
     pipe_through :api
 
+    get "/health", LoyaltyExchangeWeb.HealthController, :index
     post "/members/:member_id/deposit", LoyaltyExchangeWeb.DepositController, :create
     post "/exchanges", LoyaltyExchangeWeb.ExchangeController, :create
     get "/exchanges/:id", LoyaltyExchangeWeb.ExchangeController, :show
