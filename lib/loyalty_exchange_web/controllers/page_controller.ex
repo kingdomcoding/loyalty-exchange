@@ -247,7 +247,8 @@ defmodule LoyaltyExchangeWeb.PageController do
       <footer>
         <div class="container">
           Built with Elixir, Phoenix, and Ash Framework &middot;
-          <a href="/api/health">Health Check</a>
+          <a href="/api/health">Health Check</a> &middot;
+          <a href="/api/open_api">OpenAPI Spec</a>
         </div>
       </footer>
 
