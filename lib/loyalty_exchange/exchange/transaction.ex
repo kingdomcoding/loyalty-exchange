@@ -83,6 +83,11 @@ defmodule LoyaltyExchange.Exchange.Transaction do
       change set_attribute(:status, :failed)
     end
 
+    read :by_idempotency_key do
+      argument :idempotency_key, :string, allow_nil?: false
+      filter expr(idempotency_key == ^arg(:idempotency_key))
+    end
+
     read :by_member do
       argument :member_id, :uuid, allow_nil?: false
       filter expr(member_id == ^arg(:member_id))
@@ -92,6 +97,23 @@ defmodule LoyaltyExchange.Exchange.Transaction do
     read :get_with_details do
       get? true
       prepare build(load: [:member, :from_program, :to_program])
+    end
+
+    action :stats, :map do
+      run fn _input, _context ->
+        require Ecto.Query
+
+        repo = LoyaltyExchange.Repo
+        completed_query = Ecto.Query.where(__MODULE__, status: :completed)
+        failed_query = Ecto.Query.where(__MODULE__, status: :failed)
+
+        {:ok, %{
+          total: repo.aggregate(__MODULE__, :count),
+          completed: repo.aggregate(completed_query, :count),
+          failed: repo.aggregate(failed_query, :count),
+          total_exchanged: repo.aggregate(completed_query, :sum, :from_amount) || 0
+        }}
+      end
     end
 
     action :process_exchange, :struct do
@@ -141,9 +163,7 @@ defmodule LoyaltyExchange.Exchange.Transaction do
         idempotency_key = input.arguments.idempotency_key
 
         # Idempotency: return existing transaction if key already used
-        require Ash.Query
-        query = LoyaltyExchange.Exchange.Transaction |> Ash.Query.filter(idempotency_key == ^idempotency_key)
-        case Ash.read(query) do
+        case LoyaltyExchange.Exchange.get_by_idempotency_key(idempotency_key) do
           {:ok, [existing | _]} ->
             {:ok, existing}
 

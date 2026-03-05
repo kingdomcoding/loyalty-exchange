@@ -1,56 +1,31 @@
 defmodule LoyaltyExchangeWeb.PageController do
   use LoyaltyExchangeWeb, :controller
 
-  import Ecto.Query
+  alias LoyaltyExchange.Programs, as: ProgramsDomain
+  alias LoyaltyExchange.Exchange, as: ExchangeDomain
 
   def index(conn, _params) do
     stats = fetch_stats()
-    programs = fetch_programs()
-    members = fetch_members()
-    rates = fetch_rates()
+    {:ok, programs} = ProgramsDomain.list_programs_sorted()
+    {:ok, members} = ProgramsDomain.list_members_sorted()
+    {:ok, rates} = ExchangeDomain.list_rates()
 
     html(conn, render_page(stats, programs, members, rates))
   end
 
   defp fetch_stats do
-    alias LoyaltyExchange.Repo
+    {:ok, programs} = ProgramsDomain.list_programs()
+    {:ok, members} = ProgramsDomain.list_members()
+    {:ok, tx_stats} = ExchangeDomain.transaction_stats()
 
     %{
-      programs: Repo.aggregate(LoyaltyExchange.Programs.Program, :count),
-      members: Repo.aggregate(LoyaltyExchange.Programs.Member, :count),
-      transactions: Repo.aggregate(LoyaltyExchange.Exchange.Transaction, :count),
-      completed:
-        LoyaltyExchange.Exchange.Transaction
-        |> where([t], t.status == :completed)
-        |> Repo.aggregate(:count),
-      failed:
-        LoyaltyExchange.Exchange.Transaction
-        |> where([t], t.status == :failed)
-        |> Repo.aggregate(:count),
-      total_exchanged:
-        LoyaltyExchange.Exchange.Transaction
-        |> where([t], t.status == :completed)
-        |> Repo.aggregate(:sum, :from_amount) || 0
+      programs: length(programs),
+      members: length(members),
+      transactions: tx_stats.total,
+      completed: tx_stats.completed,
+      failed: tx_stats.failed,
+      total_exchanged: tx_stats.total_exchanged
     }
-  end
-
-  defp fetch_programs do
-    LoyaltyExchange.Programs.Program
-    |> order_by(:code)
-    |> LoyaltyExchange.Repo.all()
-  end
-
-  defp fetch_members do
-    LoyaltyExchange.Programs.Member
-    |> order_by(:name)
-    |> LoyaltyExchange.Repo.all()
-  end
-
-  defp fetch_rates do
-    case LoyaltyExchange.Exchange.list_rates() do
-      {:ok, rates} -> rates
-      _ -> []
-    end
   end
 
   defp render_page(stats, programs, members, rates) do

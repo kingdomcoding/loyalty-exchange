@@ -56,6 +56,10 @@ defmodule LoyaltyExchange.Programs.Program do
       accept [:name, :active]
     end
 
+    read :all_sorted do
+      prepare build(sort: [code: :asc])
+    end
+
     read :by_code do
       argument :code, :string, allow_nil?: false
       filter expr(code == ^arg(:code))

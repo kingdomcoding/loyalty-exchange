@@ -13,10 +13,7 @@ end
 
 # Idempotent helper: find existing member by external_id or create
 find_or_create_member = fn external_id, email, name ->
-  require Ash.Query
-  case LoyaltyExchange.Programs.Member
-       |> Ash.Query.filter(external_id == ^external_id)
-       |> Ash.read() do
+  case ProgramsDomain.get_member_by_external_id(external_id) do
     {:ok, [member | _]} -> member
     _ ->
       {:ok, member} = ProgramsDomain.create_member(external_id, email, name)

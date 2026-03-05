@@ -26,6 +26,7 @@ defmodule LoyaltyExchange.Programs do
     resource LoyaltyExchange.Programs.Program do
       define :create_program, action: :create, args: [:name, :code, :currency]
       define :list_programs, action: :active
+      define :list_programs_sorted, action: :all_sorted
       define :get_program, action: :read, get_by: [:id]
       define :get_program_by_code, action: :by_code, args: [:code]
     end
@@ -33,7 +34,9 @@ defmodule LoyaltyExchange.Programs do
     resource LoyaltyExchange.Programs.Member do
       define :create_member, action: :create, args: [:external_id, :email, :name]
       define :list_members, action: :read
+      define :list_members_sorted, action: :all_sorted
       define :get_member, action: :read, get_by: [:id]
+      define :get_member_by_external_id, action: :by_external_id, args: [:external_id]
     end
 
     resource LoyaltyExchange.Programs.Balance do

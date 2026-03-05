@@ -23,6 +23,8 @@ defmodule LoyaltyExchange.Exchange do
       define :mark_processing, action: :mark_processing
       define :mark_completed, action: :mark_completed
       define :mark_failed, action: :mark_failed, args: [:failure_reason]
+      define :get_by_idempotency_key, action: :by_idempotency_key, args: [:idempotency_key]
+      define :transaction_stats, action: :stats
       define :list_transactions_by_member, action: :by_member, args: [:member_id]
       define :get_transaction, action: :get_with_details, get_by: [:id]
       define :process_exchange, action: :process_exchange, args: [:transaction_id]

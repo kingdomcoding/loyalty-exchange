@@ -37,6 +37,15 @@ defmodule LoyaltyExchange.Programs.Member do
   actions do
     defaults [:read, :destroy]
 
+    read :all_sorted do
+      prepare build(sort: [name: :asc])
+    end
+
+    read :by_external_id do
+      argument :external_id, :string, allow_nil?: false
+      filter expr(external_id == ^arg(:external_id))
+    end
+
     create :create do
       accept [:external_id, :email, :name]
     end
