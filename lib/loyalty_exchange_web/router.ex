@@ -18,6 +18,7 @@ defmodule LoyaltyExchangeWeb.Router do
   scope "/api" do
     pipe_through :api
 
+    get "/live_data", LoyaltyExchangeWeb.PageController, :live_data
     get "/health", LoyaltyExchangeWeb.HealthController, :index
     get "/open_api", LoyaltyExchangeWeb.OpenApiController, :index
     post "/members", LoyaltyExchangeWeb.MemberController, :create

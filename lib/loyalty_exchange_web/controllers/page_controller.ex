@@ -14,6 +14,20 @@ defmodule LoyaltyExchangeWeb.PageController do
     html(conn, render_page(stats, programs, members, rates, base))
   end
 
+  def live_data(conn, _params) do
+    stats = fetch_stats()
+    {:ok, programs} = ProgramsDomain.list_programs_sorted()
+    {:ok, members} = ProgramsDomain.list_members_sorted()
+    {:ok, rates} = ExchangeDomain.list_rates()
+
+    json(conn, %{
+      stats: stats,
+      programs: Enum.map(programs, fn p -> %{id: p.id, code: p.code, name: p.name, currency: p.currency} end),
+      members: Enum.map(members, fn m -> %{id: m.id, name: m.name, email: m.email, external_id: m.external_id} end),
+      rates: Enum.map(rates, fn r -> %{from_code: r.from_program.code, to_code: r.to_program.code, rate: r.rate} end)
+    })
+  end
+
   defp fetch_stats do
     {:ok, programs} = ProgramsDomain.list_programs()
     {:ok, members} = ProgramsDomain.list_members()
@@ -113,13 +127,13 @@ defmodule LoyaltyExchangeWeb.PageController do
       </header>
 
       <div class="container">
-        <div class="stats">
-          <div class="stat"><div class="value">#{stats.programs}</div><div class="label">Programs</div></div>
-          <div class="stat"><div class="value">#{stats.members}</div><div class="label">Members</div></div>
-          <div class="stat"><div class="value">#{stats.transactions}</div><div class="label">Transactions</div></div>
-          <div class="stat"><div class="value">#{stats.completed}</div><div class="label">Completed</div></div>
-          <div class="stat"><div class="value">#{stats.failed}</div><div class="label">Failed</div></div>
-          <div class="stat"><div class="value">#{format_number(stats.total_exchanged)}</div><div class="label">Points Exchanged</div></div>
+        <div class="stats" id="stats-grid">
+          <div class="stat"><div class="value" id="stat-programs">#{stats.programs}</div><div class="label">Programs</div></div>
+          <div class="stat"><div class="value" id="stat-members">#{stats.members}</div><div class="label">Members</div></div>
+          <div class="stat"><div class="value" id="stat-transactions">#{stats.transactions}</div><div class="label">Transactions</div></div>
+          <div class="stat"><div class="value" id="stat-completed">#{stats.completed}</div><div class="label">Completed</div></div>
+          <div class="stat"><div class="value" id="stat-failed">#{stats.failed}</div><div class="label">Failed</div></div>
+          <div class="stat"><div class="value" id="stat-exchanged">#{format_number(stats.total_exchanged)}</div><div class="label">Points Exchanged</div></div>
         </div>
 
         <section>
@@ -150,7 +164,7 @@ defmodule LoyaltyExchangeWeb.PageController do
           <h3>Programs</h3>
           <table class="data-table">
             <thead><tr><th>Code</th><th>Name</th><th>Currency</th><th>ID</th></tr></thead>
-            <tbody>
+            <tbody id="programs-tbody">
               #{Enum.map_join(programs, "\n", fn p -> "<tr><td>#{p.code}</td><td>#{p.name}</td><td>#{p.currency}</td><td><code>#{p.id}</code></td></tr>" end)}
             </tbody>
           </table>
@@ -158,7 +172,7 @@ defmodule LoyaltyExchangeWeb.PageController do
           <h3>Members</h3>
           <table class="data-table">
             <thead><tr><th>Name</th><th>Email</th><th>External ID</th><th>ID</th></tr></thead>
-            <tbody>
+            <tbody id="members-tbody">
               #{Enum.map_join(members, "\n", fn m -> "<tr><td>#{m.name}</td><td>#{m.email}</td><td>#{m.external_id}</td><td><code>#{m.id}</code></td></tr>" end)}
             </tbody>
           </table>
@@ -166,7 +180,7 @@ defmodule LoyaltyExchangeWeb.PageController do
           <h3>Exchange Rates</h3>
           <table class="data-table">
             <thead><tr><th>From</th><th></th><th>To</th><th>Rate</th></tr></thead>
-            <tbody>
+            <tbody id="rates-tbody">
               #{Enum.map_join(rates, "\n", fn r -> "<tr><td>#{r.from_program.code}</td><td class='rate-arrow'>&#8594;</td><td>#{r.to_program.code}</td><td>#{r.rate}</td></tr>" end)}
             </tbody>
           </table>
@@ -235,7 +249,7 @@ defmodule LoyaltyExchangeWeb.PageController do
             <thead><tr><th>Decision</th><th>Rationale</th></tr></thead>
             <tbody>
               <tr><td><strong>Ash Framework</strong></td><td>Declarative resource modeling eliminates boilerplate controllers, JSON views, and context modules while auto-generating JSON:API endpoints</td></tr>
-              <tr><td><strong>Repo.transaction</strong></td><td>Atomic debit/credit/status transitions &mdash; if any step fails the entire exchange rolls back</td></tr>
+              <tr><td><strong>Ash Transactions</strong></td><td>Atomic debit/credit/status transitions via <code>transaction? true</code> &mdash; if any step fails the entire exchange rolls back</td></tr>
               <tr><td><strong>ETS Rate Cache</strong></td><td>O(1) concurrent reads for exchange rates without hitting PostgreSQL on every exchange</td></tr>
               <tr><td><strong>Broadway Pipeline</strong></td><td>Async exchange processing with configurable concurrency (4 processors, batching). Swap in SQS/RabbitMQ for production</td></tr>
               <tr><td><strong>Idempotency Keys</strong></td><td>Unique key per exchange prevents double-spend; duplicate requests return existing transaction</td></tr>
@@ -368,6 +382,45 @@ defmodule LoyaltyExchangeWeb.PageController do
         }
 
         function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        // Live data polling
+        function formatNumber(n) {
+          if (n >= 1000000) return Math.floor(n / 1000000) + 'M';
+          if (n >= 1000) return Math.floor(n / 1000) + 'K';
+          return String(n);
+        }
+
+        function refreshData() {
+          fetch(window.location.origin + '/api/live_data')
+            .then(r => r.json())
+            .then(data => {
+              // Update stats
+              document.getElementById('stat-programs').textContent = data.stats.programs;
+              document.getElementById('stat-members').textContent = data.stats.members;
+              document.getElementById('stat-transactions').textContent = data.stats.transactions;
+              document.getElementById('stat-completed').textContent = data.stats.completed;
+              document.getElementById('stat-failed').textContent = data.stats.failed;
+              document.getElementById('stat-exchanged').textContent = formatNumber(data.stats.total_exchanged);
+
+              // Update programs table
+              document.getElementById('programs-tbody').innerHTML = data.programs.map(p =>
+                '<tr><td>' + p.code + '</td><td>' + p.name + '</td><td>' + p.currency + '</td><td><code>' + p.id + '</code></td></tr>'
+              ).join('');
+
+              // Update members table
+              document.getElementById('members-tbody').innerHTML = data.members.map(m =>
+                '<tr><td>' + m.name + '</td><td>' + m.email + '</td><td>' + m.external_id + '</td><td><code>' + m.id + '</code></td></tr>'
+              ).join('');
+
+              // Update rates table
+              document.getElementById('rates-tbody').innerHTML = data.rates.map(r =>
+                '<tr><td>' + r.from_code + '</td><td class="rate-arrow">&#8594;</td><td>' + r.to_code + '</td><td>' + r.rate + '</td></tr>'
+              ).join('');
+            })
+            .catch(() => {}); // Silently ignore polling errors
+        }
+
+        setInterval(refreshData, 5000);
       </script>
     </body>
     </html>
