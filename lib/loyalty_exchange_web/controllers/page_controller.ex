@@ -9,8 +9,9 @@ defmodule LoyaltyExchangeWeb.PageController do
     {:ok, programs} = ProgramsDomain.list_programs_sorted()
     {:ok, members} = ProgramsDomain.list_members_sorted()
     {:ok, rates} = ExchangeDomain.list_rates()
+    base = base_url(conn)
 
-    html(conn, render_page(stats, programs, members, rates))
+    html(conn, render_page(stats, programs, members, rates, base))
   end
 
   defp fetch_stats do
@@ -28,7 +29,7 @@ defmodule LoyaltyExchangeWeb.PageController do
     }
   end
 
-  defp render_page(stats, programs, members, rates) do
+  defp render_page(stats, programs, members, rates, base) do
     first_member = List.first(members)
     first_program = List.first(programs)
     second_program = Enum.at(programs, 1)
@@ -183,7 +184,7 @@ defmodule LoyaltyExchangeWeb.PageController do
         <section>
           <h2>Example: curl Commands</h2>
 
-          #{render_curl_examples(first_member, first_program, second_program)}
+          #{render_curl_examples(first_member, first_program, second_program, base)}
         </section>
 
         <section>
@@ -373,7 +374,7 @@ defmodule LoyaltyExchangeWeb.PageController do
     """
   end
 
-  defp render_curl_examples(member, from_prog, to_prog) do
+  defp render_curl_examples(member, from_prog, to_prog, base) do
     member_id = if member, do: member.id, else: "{member_id}"
     from_id = if from_prog, do: from_prog.id, else: "{from_program_id}"
     to_id = if to_prog, do: to_prog.id, else: "{to_program_id}"
@@ -382,15 +383,15 @@ defmodule LoyaltyExchangeWeb.PageController do
 
     """
     <h3>List Programs</h3>
-    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl #{base_url()}/api/programs</pre></div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl #{base}/api/programs</pre></div>
 
     <h3>Deposit Points</h3>
-    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl -X POST #{base_url()}/api/members/#{member_id}/deposit \\
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl -X POST #{base}/api/members/#{member_id}/deposit \\
       -H "Content-Type: application/json" \\
       -d '{"program_id":"#{from_id}","amount":5000}'</pre></div>
 
     <h3>Request Exchange (100 #{from_code} &#8594; #{to_code})</h3>
-    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl -X POST #{base_url()}/api/exchanges \\
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl -X POST #{base}/api/exchanges \\
       -H "Content-Type: application/json" \\
       -d '{
         "member_id": "#{member_id}",
@@ -401,7 +402,7 @@ defmodule LoyaltyExchangeWeb.PageController do
       }'</pre></div>
 
     <h3>Check Balances</h3>
-    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl #{base_url()}/api/members/#{member_id}/balances</pre></div>
+    <div class="code-block"><button class="copy-btn" onclick="copyCode(this)">Copy</button><pre>curl #{base}/api/members/#{member_id}/balances</pre></div>
 
     <script>
     function copyCode(btn) {
@@ -414,13 +415,15 @@ defmodule LoyaltyExchangeWeb.PageController do
     """
   end
 
-  defp base_url do
-    url = LoyaltyExchangeWeb.Endpoint.url()
-    # In production behind reverse proxy, use the configured host
-    if String.contains?(url, "localhost") or String.contains?(url, "127.0.0.1") do
-      url
-    else
-      url
+  defp base_url(conn) do
+    scheme = if conn.scheme == :https or Plug.Conn.get_req_header(conn, "x-forwarded-proto") == ["https"], do: "https", else: "http"
+    host = conn.host
+    port = conn.port
+
+    case {scheme, port} do
+      {"https", 443} -> "#{scheme}://#{host}"
+      {"http", 80} -> "#{scheme}://#{host}"
+      _ -> "#{scheme}://#{host}:#{port}"
     end
   end
 
