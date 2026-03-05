@@ -8,7 +8,7 @@ defmodule LoyaltyExchange.Exchange.QueueProducer do
 
   @impl true
   def init(_opts) do
-    {:producer, %{demand: 0}, dispatcher: GenStage.DemandDispatcher}
+    {:producer, %{demand: 0}}
   end
 
   @impl true
