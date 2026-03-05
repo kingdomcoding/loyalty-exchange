@@ -23,6 +23,9 @@ config :loyalty_exchange, LoyaltyExchangeWeb.Endpoint,
 # Print only warnings and errors during test
 config :logger, level: :warning
 
+# Ignore missed notifications in test (expected inside Repo.transaction)
+config :ash, :missed_notifications, :ignore
+
 # Initialize plugs at runtime for faster test compilation
 config :phoenix, :plug_init_mode, :runtime
 
