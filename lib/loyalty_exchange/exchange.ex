@@ -4,11 +4,6 @@ defmodule LoyaltyExchange.Exchange do
 
   json_api do
     routes do
-      base_route "/exchanges", LoyaltyExchange.Exchange.Transaction do
-        get :get_with_details
-        post :request_exchange
-      end
-
       base_route "/rates", LoyaltyExchange.Exchange.ExchangeRate do
         index :all
         post :upsert
