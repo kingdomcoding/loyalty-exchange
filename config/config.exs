@@ -9,7 +9,20 @@ import Config
 
 config :loyalty_exchange,
   ecto_repos: [LoyaltyExchange.Repo],
-  generators: [timestamp_type: :utc_datetime, binary_id: true]
+  generators: [timestamp_type: :utc_datetime, binary_id: true],
+  ash_domains: [
+    LoyaltyExchange.Programs,
+    LoyaltyExchange.Exchange
+  ]
+
+# Allow AshJsonApi to render errors
+config :mime, :types, %{
+  "application/vnd.api+json" => ["json"]
+}
+
+config :mime, :extensions, %{
+  "json" => "application/json"
+}
 
 # Configure the endpoint
 config :loyalty_exchange, LoyaltyExchangeWeb.Endpoint,

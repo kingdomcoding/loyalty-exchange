@@ -5,7 +5,10 @@ defmodule LoyaltyExchangeWeb.Router do
     plug :accepts, ["json"]
   end
 
-  scope "/api", LoyaltyExchangeWeb do
+  scope "/api" do
     pipe_through :api
+
+    post "/members/:member_id/deposit", LoyaltyExchangeWeb.DepositController, :create
+    forward "/", LoyaltyExchangeWeb.AshJsonApiRouter
   end
 end
