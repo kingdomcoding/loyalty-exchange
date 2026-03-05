@@ -25,6 +25,7 @@ defmodule LoyaltyExchange.Exchange do
       define :mark_failed, action: :mark_failed, args: [:failure_reason]
       define :list_transactions_by_member, action: :by_member, args: [:member_id]
       define :get_transaction, action: :get_with_details, get_by: [:id]
+      define :process_exchange, action: :process_exchange, args: [:transaction_id]
       define :request_exchange, action: :request_exchange, args: [:member_id, :from_program_id, :to_program_id, :from_amount, :idempotency_key]
     end
   end

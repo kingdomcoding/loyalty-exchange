@@ -41,6 +41,17 @@ defmodule LoyaltyExchange.Exchange.Transaction do
     belongs_to :to_program, LoyaltyExchange.Programs.Program, allow_nil?: false, public?: true
   end
 
+  defp find_or_create_balance(member_id, program_id) do
+    alias LoyaltyExchange.Programs, as: ProgramsDomain
+
+    case ProgramsDomain.get_balance(member_id, program_id) do
+      {:ok, [balance | _]} -> balance
+      {:ok, []} ->
+        {:ok, balance} = ProgramsDomain.create_balance(member_id, program_id, 0)
+        balance
+    end
+  end
+
   actions do
     defaults [:read]
 
@@ -81,6 +92,36 @@ defmodule LoyaltyExchange.Exchange.Transaction do
     read :get_with_details do
       get? true
       prepare build(load: [:member, :from_program, :to_program])
+    end
+
+    action :process_exchange, :struct do
+      constraints instance_of: LoyaltyExchange.Exchange.Transaction
+      argument :transaction_id, :uuid, allow_nil?: false
+      transaction? true
+
+      run fn input, _context ->
+        {:ok, transaction} = LoyaltyExchange.Exchange.get_transaction(input.arguments.transaction_id)
+
+        case transaction.status do
+          :pending ->
+            {:ok, _} = LoyaltyExchange.Exchange.mark_processing(transaction)
+
+            source = find_or_create_balance(transaction.member_id, transaction.from_program_id)
+
+            case LoyaltyExchange.Programs.debit_balance(source, transaction.from_amount) do
+              {:ok, _} ->
+                dest = find_or_create_balance(transaction.member_id, transaction.to_program_id)
+                {:ok, _} = LoyaltyExchange.Programs.credit_balance(dest, transaction.to_amount)
+                LoyaltyExchange.Exchange.mark_completed(transaction)
+
+              {:error, _} ->
+                {:error, :insufficient_balance}
+            end
+
+          _other ->
+            {:ok, transaction}
+        end
+      end
     end
 
     action :request_exchange, :struct do
