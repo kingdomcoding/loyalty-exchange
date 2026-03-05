@@ -100,7 +100,9 @@ defmodule LoyaltyExchange.Exchange.Transaction do
         idempotency_key = input.arguments.idempotency_key
 
         # Idempotency: return existing transaction if key already used
-        case Ash.read(LoyaltyExchange.Exchange.Transaction, filter: [idempotency_key: idempotency_key]) do
+        require Ash.Query
+        query = LoyaltyExchange.Exchange.Transaction |> Ash.Query.filter(idempotency_key == ^idempotency_key)
+        case Ash.read(query) do
           {:ok, [existing | _]} ->
             {:ok, existing}
 
