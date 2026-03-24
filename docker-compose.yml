@@ -1,27 +1,9 @@
 services:
-  db:
-    restart: unless-stopped
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: loyalty_exchange
-      POSTGRES_PASSWORD: loyalty_exchange
-      POSTGRES_DB: loyalty_exchange
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U loyalty_exchange"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   app:
     restart: unless-stopped
     build: .
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
-      DATABASE_URL: ecto://loyalty_exchange:loyalty_exchange@db/loyalty_exchange
+      DATABASE_URL: ecto://loyalty_exchange:loyalty_exchange@shared-postgres/loyalty_exchange
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-super_secret_key_base_that_is_at_least_64_bytes_long_for_production_use}
       PHX_HOST: ${PHX_HOST:-localhost}
       PORT: 4300
@@ -30,5 +12,9 @@ services:
       - "4300:4300"
     command: >
       sh -c "/app/bin/migrate && /app/bin/loyalty_exchange eval 'LoyaltyExchange.Release.seed()' && /app/bin/server"
-volumes:
-  pgdata:
+    networks:
+      - shared_pg
+
+networks:
+  shared_pg:
+    external: true
